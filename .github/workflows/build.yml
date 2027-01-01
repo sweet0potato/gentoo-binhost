@@ -61,9 +61,10 @@ jobs:
           fi
       - name: Build
         continue-on-error: true
-        run: timeout 300m emerge -uDN --with-bdeps=y --usepkg --keep-going @world
+        run: timeout 300m emerge --jobs=$(nproc) --load-average=$(nproc) -uDN --with-bdeps=y --usepkg --keep-going @world
       - run: emaint binhost --fix
       - uses: actions/cache/save@v5
+        if: always()
         with:
           path: /var/cache/binpkgs
           key: binpkgs-${{ github.run_id }}
