@@ -32,7 +32,7 @@ jobs:
           getuto
           G="gpg --homedir /etc/portage/gnupg --batch"
           gpg --homedir /root/sign --export $FPR | $G --import
-          $G --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass --lsign-key $FPR
+          $G --yes --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass --lsign-key $FPR
           $G --check-trustdb
 
           cat >> /etc/portage/make.conf <<EOF
