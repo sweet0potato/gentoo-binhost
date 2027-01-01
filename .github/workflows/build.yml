@@ -1,0 +1,81 @@
+name: binhost
+on:
+  workflow_dispatch:
+  schedule: [{cron: "0 2 * * 0"}]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: gentoo/stage3:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: /var/cache/binpkgs
+          key: binpkgs-${{ github.run_id }}
+          restore-keys: binpkgs-
+      - name: Configure
+        env:
+          KEY: ${{ secrets.BINHOST_KEY }}
+        run: |
+          emerge-webrsync
+          cp -a portage/. /etc/portage/
+          cp world /var/lib/portage/world
+          eselect profile set "default/linux/amd64/23.0/desktop"
+
+          mkdir -m 700 /root/sign
+          echo "$KEY" | gpg --homedir /root/sign --batch --import
+          FPR=$(gpg --homedir /root/sign --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+
+          getuto
+          G="gpg --homedir /etc/portage/gnupg --batch"
+          gpg --homedir /root/sign --export $FPR | $G --import
+          $G --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass --lsign-key $FPR
+          $G --check-trustdb
+
+          cat >> /etc/portage/make.conf <<EOF
+
+          COMMON_FLAGS="-O2 -pipe -march=x86-64-v3 -mtune=alderlake"
+          CFLAGS="\${COMMON_FLAGS}"
+          CXXFLAGS="\${COMMON_FLAGS}"
+          FCFLAGS="\${COMMON_FLAGS}"
+          FFLAGS="\${COMMON_FLAGS}"
+          RUSTFLAGS="-C target-cpu=x86-64-v3"
+          MAKEOPTS="-j$(nproc) -l$(nproc)"
+          EMERGE_DEFAULT_OPTS=""
+          FEATURES="\${FEATURES} buildpkg binpkg-signing getbinpkg"
+          BINPKG_FORMAT="gpkg"
+          BINPKG_GPG_SIGNING_GPG_HOME="/root/sign"
+          BINPKG_GPG_SIGNING_KEY="$FPR"
+          EOF
+
+          # sync extra overlays, if you have any
+          OVERLAYS=$(cat $(find /etc/portage/repos.conf -type f 2>/dev/null) /dev/null \
+              | sed -n 's/^\[\(.*\)\]/\1/p' | grep -vxE 'DEFAULT|gentoo' || true)
+          if [ -n "$OVERLAYS" ]; then
+              emerge -1n --getbinpkg dev-vcs/git
+              for r in $OVERLAYS; do emaint sync -r "$r"; done
+          fi
+      - name: Build
+        continue-on-error: true
+        run: timeout 300m emerge -uDN --with-bdeps=y --usepkg --keep-going @world
+      - run: emaint binhost --fix
+      - uses: actions/cache/save@v5
+        with:
+          path: /var/cache/binpkgs
+          key: binpkgs-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: /var/cache/binpkgs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v5

@@ -1,0 +1,82 @@
+dev-lang/zig-bin ~amd64
+# required by gui-wm/niri (argument)
+=gui-wm/niri-26.12 ~amd64
+# required by gui-apps/xwayland-satellite (argument)
+=gui-apps/xwayland-satellite-0.8.3-r1 ~amd64
+# required by gui-apps/fuzzel (argument)
+=gui-apps/fuzzel-1.15.1 ~amd64
+# required by gui-apps/waypaper-2.9::guru
+# required by gui-apps/waypaper (argument)
+=dev-python/imageio-2.39.0 ~amd64
+# required by gui-apps/waypaper (argument)
+=gui-apps/waypaper-2.9 ~amd64
+# required by gui-apps/waypaper-2.9::guru
+# required by gui-apps/waypaper (argument)
+=dev-python/screeninfo-0.8.1 ~amd64
+# required by gui-apps/waypaper-2.9::guru
+# required by gui-apps/waypaper (argument)
+=dev-python/imageio-ffmpeg-0.8.2 ~amd64
+# required by helium-bin (argument)
+=www-client/helium-bin-0.23.4.1 ~amd64
+# required by ani-cli (argument)
+=app-misc/ani-cli-4.10 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-mormon-1.1.0 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-kernelcookies-9 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-zx-error-1.0-r1 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-chucknorris-0.1 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-taow-1.0 ~amd64
+# required by games-misc/fortune-mod-mormon-1.1.0::gentoo
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-scriptures-1.1.0 ~amd64
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-all-5 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-flashrider-1.10-r1 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-bofh-excuses-1.2-r1 ~amd64
+# required by games-misc/fortune-mod-all-5::gentoo
+# required by fortune-mod-all (argument)
+=games-misc/fortune-mod-osfortune-1 ~amd64
+# required by sys-boot/plymouth-openrc-plugin (argument)
+=sys-boot/plymouth-openrc-plugin-0.4.0 ~amd64
+# required by cliphist (argument)
+=app-misc/cliphist-0.7.0 ~amd64
+# required by wl-clip-persist (argument)
+=gui-apps/wl-clip-persist-0.5.0 ~amd64
+# required by gui-apps/azote (argument)
+=gui-apps/azote-1.16.0 ~amd64
+# required by gui-apps/azote-1.16.0::guru[jpegxl]
+# required by gui-apps/azote (argument)
+=dev-python/pillow-jxl-plugin-1.3.8 ~amd64
+# required by bash-language-server (argument)
+=dev-util/bash-language-server-5.6.0 ~amd64
+# required by sys-kernel/cachyos-kernel-bin (argument)
+=sys-kernel/cachyos-kernel-bin-7.3.9 ~amd64
+# required by sys-kernel/linux-firmware-20261019::gentoo[dist-kernel]
+# required by @selected
+# required by @world (argument)
+=virtual/dist-kernel-7.3.11_p1 ~amd64
+# required by virtual/dist-kernel-7.3.11_p1::gentoo
+# required by sys-kernel/cachyos-kernel-bin-7.3.9::CachyOS-kernels
+# required by sys-kernel/cachyos-kernel-bin (argument)
+=sys-kernel/gentoo-kernel-bin-7.3.11_p1 ~amd64
+# required by sys-power/tlpui (argument)
+=sys-power/tlpui-1.11.0 ~amd64
+# required by noctalia (argument)
+=gui-apps/noctalia-5.8.0 ~amd64
+# required by gui-apps/noctalia-5.8.0::guru
+# required by noctalia (argument)
+=dev-cpp/sdbus-c++-2.4.0 ~amd64

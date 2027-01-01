@@ -1,0 +1,7 @@
+x11-misc/ly ~amd64
+# required by x11-misc/ly-1.5.0::guru
+# required by x11-misc/ly (argument)
+=app-misc/brightnessctl-0.5.1 ~amd64
+# required by x11-misc/ly-1.5.0::guru
+# required by x11-misc/ly (argument)
+=dev-lang/zig-0.17.1 ~amd64
