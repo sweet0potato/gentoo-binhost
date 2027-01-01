@@ -21,6 +21,7 @@ jobs:
           KEY: ${{ secrets.BINHOST_KEY }}
         run: |
           emerge-webrsync
+          mkdir -p /run/lock
           cp -a portage/. /etc/portage/
           cp world /var/lib/portage/world
           eselect profile set "default/linux/amd64/23.0/desktop"
