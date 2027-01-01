@@ -1,6 +1,9 @@
 name: binhost
 on:
   workflow_dispatch:
+    inputs:
+      pkg:
+        required: false
   schedule: [{cron: "0 2 * * 0"}]
 
 jobs:
@@ -61,7 +64,11 @@ jobs:
           fi
       - name: Build
         continue-on-error: true
-        run: timeout 300m emerge --jobs=$(nproc) --load-average=$(nproc) -uDN --with-bdeps=y --usepkg --keep-going @world
+        env:
+          PKG: ${{ inputs.pkg }}
+        run: |
+          if [ -n "$PKG" ]; then set -- --oneshot $PKG; else set -- -uDN --with-bdeps=y @world; fi
+          timeout 300m emerge --jobs=$(nproc) --load-average=$(nproc) --usepkg --keep-going "$@"
       - run: emaint binhost --fix
       - uses: actions/cache/save@v5
         if: always()
