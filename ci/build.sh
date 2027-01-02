@@ -9,8 +9,28 @@ trap "kill $!" EXIT
 
 set -f
 if [[ -n ${PKG:-} ]]; then
-    set -- --oneshot $PKG
+    target=(--oneshot $PKG)
 else
-    set -- -uDN --with-bdeps=y @world
+    target=(-uDN --with-bdeps=y @world)
 fi
-timeout 300m emerge --jobs="$(nproc)" --load-average="$(nproc)" --usepkg --keep-going "$@"
+
+END=$((SECONDS + 300*60))    # shared 5 hour budget
+run() {
+    local left=$((END - SECONDS))
+    ((left > 60)) || return 124
+    timeout "$left" emerge --jobs="$(nproc)" --load-average="$(nproc)" \
+        --usepkg --keep-going "$@"
+}
+
+extra=$(grep -v '^#' ci/extra-bdeps 2>/dev/null | xargs || true)
+if [[ -n $extra ]]; then run --oneshot --noreplace --getbinpkg $extra || true; fi
+
+if run "${target[@]}"; then exit 0; fi
+
+echo "::warning::Build failed; installing the laptop's packages and retrying"
+have=()
+while read -r atom; do
+    if [[ -n $(portageq best_visible / "$atom" 2>/dev/null) ]]; then have+=("$atom"); fi
+done < config/installed
+run --oneshot --noreplace --getbinpkg --backtrack=100 "${have[@]}" || true
+run "${target[@]}"

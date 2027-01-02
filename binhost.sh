@@ -11,6 +11,16 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 SUDO=$(command -v doas || command -v sudo) || die "need doas or sudo"
 repo() { git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##'; }
 
+list_installed() {
+    local d p
+    for d in /var/db/pkg/*/*/; do
+        d=${d%/}
+        [[ $d != *-MERGING-* ]] || continue
+        p=$(sed -E 's/-[0-9]+(\.[0-9]+)*[a-z]?(_(alpha|beta|pre|rc|p)[0-9]*)*(-r[0-9]+)?$//' <<<"${d#/var/db/pkg/}")
+        echo "$p:$(cut -d/ -f1 "$d/SLOT")"
+    done | grep -vE '^sys-kernel/([^:]*kernel|linux-firmware)' | sort -u
+}
+
 copy_config() {
     local p img=gentoo/stage3:latest
     if grep -rqiE --exclude-dir=gnupg --exclude='*~*' \
@@ -22,6 +32,7 @@ copy_config() {
         --exclude=mybinhost.conf --exclude='*~' --exclude='*~echo' \
         -cf - . | tar -C config/portage -xf -
     cp /var/lib/portage/world config/world
+    list_installed > config/installed
     p=$(readlink -f /etc/portage/make.profile); p=${p##*/profiles/}
     echo "$p" > config/profile
     [[ $p != *systemd* ]] || img=gentoo/stage3:systemd

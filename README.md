@@ -87,6 +87,7 @@ per package. Everything else comes from Gentoo's own sources.
 | `.github/workflows/build.yml` | build, deploy and report |
 | `config/portage/` | copy of `/etc/portage` |
 | `config/world` | copy of the world file |
+| `config/installed` | installed packages, used to retry failed builds |
 | `config/profile` | Portage profile |
 | `config/flags` | `-march` and `-mtune` values |
 | `binhost.asc` | public signing key |
