@@ -62,7 +62,8 @@ It uses `doas`, or `sudo` if `doas` is not installed.
 3. Copies `/etc/portage`, `world` and the installed package list into
    `config/` and pushes.
 4. GitHub builds, signs and publishes those packages. If the build fails,
-   it installs the packages your laptop has and tries once more.
+   it installs your laptop's build tools and tries again, then everything
+   else your laptop has if it still fails.
 5. Runs `emerge`, which asks before installing.
 
 A nightly build also runs at 18:00 UTC (02:00 UTC+8), using the last
@@ -89,7 +90,7 @@ per package. Everything else comes from Gentoo's own sources.
 | `.github/workflows/build.yml` | build, deploy and report |
 | `config/portage/` | copy of `/etc/portage` |
 | `config/world` | copy of the world file |
-| `config/installed` | installed packages, used to retry failed builds |
+| `config/installed` | installed packages; build tools come first on retry |
 | `config/profile` | Portage profile |
 | `config/flags` | `-march` and `-mtune` values |
 | `binhost.asc` | public signing key |
@@ -188,7 +189,7 @@ its settings if you no longer need it.
 
 | Problem | What to do |
 |---|---|
-| Build failed | `./binhost.sh log` |
+| Build failed | retries are automatic; if they fail too, `./binhost.sh log` |
 | Preview shows `[ebuild]` | versions or USE flags differ, or Pages is still updating; wait a few minutes |
 | Blank screen after password | dependencies are being calculated |
 | Push fails | check `gh auth status` |
@@ -206,7 +207,7 @@ its settings if you no longer need it.
 
 ## Limits
 
-- The build step stops after 5 hours, retry included; run it again to
+- The build step stops after 5 hours, retries included; run it again to
   continue.
 - GitHub Pages sites are limited to about 1 GB.
 - Do not publish software you may not redistribute.
