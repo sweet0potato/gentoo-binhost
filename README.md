@@ -11,15 +11,13 @@ Pages serves, and my laptop only downloads and installs.
 source, and long compiles drain the battery. Here GitHub's machines do
 the compiling instead. Standard runners are free for public repositories.
 
-```
-Sattinger's Law:
-    It works better if you plug it in.
-%
-Never put off till run-time what you can do at compile-time.
-        -- D. Gries
-%
-All power corrupts, but we need electricity.
-```
+> *It works better if you plug it in.*<br>
+> — Sattinger's Law
+
+> *Never put off till run-time what you can do at compile-time.*<br>
+> — D. Gries
+
+> *All power corrupts, but we need electricity.*
 
 ## Contents
 
