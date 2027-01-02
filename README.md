@@ -74,9 +74,9 @@ It uses `doas`, or `sudo` if `doas` is not installed.
 
 1. For updates, syncs the package trees.
 2. Runs a preview to find what this machine would have to compile.
-3. Copies `/etc/portage`, `world` and the installed package list into
+3. Copies `/etc/portage`, `world` and the installed package list into You see the changes and must agree before anything is pushed.
    `config/` and pushes.
-4. GitHub installs your laptop's build tools, then builds, signs and
+4. GitHub installs your laptop's build tools, then builds, signs and Signing happens in a separate job where no ebuild runs.
    publishes those packages. If the build fails, it installs everything
    else your laptop has and tries again.
 5. Runs `emerge`, which asks before installing. Full updates also
@@ -129,7 +129,8 @@ Every entry in `/etc/portage/binrepos.conf` needs its own `location`.
 | `binhost.sh` | everything you run |
 | `ci/configure.sh` | sets up the builder and signing key |
 | `ci/build.sh` | compiles, retries failures, prints log tails every minute |
-| `ci/publish.sh` | prunes and indexes packages |
+| `ci/publish.sh`               | prunes packages                                           |
+| `ci/sign.sh`                  | signs and indexes packages in a clean job                 |
 | `ci/delete.sh` | removes published packages on request |
 | `ci/release.py` | chooses Pages or Releases, cleans up old releases |
 | `ci/publish-mode` | the chosen mode |
@@ -147,7 +148,7 @@ Every entry in `/etc/portage/binrepos.conf` needs its own `location`.
 
 ## Configuration
 
-Edit `/etc/portage` as usual; `config/portage/` is overwritten on every
+Edit `/etc/portage` as usual; `config/portage/` is overwritten on every Your compiler flags are kept, except `-march` and `-mtune`.
 sync. USE flags, keywords, licenses, masks and overlays are all copied.
 
 The builder targets `x86-64-v3` tuned for Alder Lake (Intel Core

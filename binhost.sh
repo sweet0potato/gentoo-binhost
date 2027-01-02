@@ -25,7 +25,7 @@ list_installed() {
 copy_config() {
     local p img=gentoo/stage3:latest
     if grep -rqiE --exclude-dir=gnupg --exclude='*~*' \
-        '(token|password|passwd|secret)[a-z_]*=|://[^/ ]+:[^/@ ]+@' /etc/portage 2>/dev/null; then
+        '(token|password|passwd|secret|api_?key|access_?key|private_?key)[a-z0-9_]*[[:space:]]*=|://[^/ ]+:[^/@ ]+@' /etc/portage 2>/dev/null; then
         die "possible secret in /etc/portage; nothing copied"
     fi
     rm -rf config/portage; mkdir -p config/portage
@@ -37,14 +37,23 @@ copy_config() {
     p=$(readlink -f /etc/portage/make.profile); p=${p##*/profiles/}
     echo "$p" > config/profile
     [[ $p != *systemd* ]] || img=gentoo/stage3:systemd
-    sed -i "s|image: gentoo/stage3:.*|image: $img|" .github/workflows/build.yml
+    sed -i "s|image: gentoo/stage3:.*|image: $img|g" .github/workflows/build.yml
 }
 
 sync_config() {
     git pull -q --rebase --autostash
     copy_config
     git add -A config .github
-    git diff --cached --quiet || git commit -qm "sync config"
+    if ! git diff --cached --quiet -- config .github; then
+        git --no-pager diff --cached -- config .github
+        local ok=""
+        read -rp "Publish these changes to a PUBLIC repo? [y/N] " ok || true
+        if [[ $ok != [yY] ]]; then
+            git reset -q -- config .github
+            die "nothing was pushed"
+        fi
+        git commit -qm "sync config" -- config .github
+    fi
     git push -q
 }
 
@@ -118,13 +127,13 @@ setup() {
     grep -qw avx2 /proc/cpuinfo && march=x86-64-v3
     read -rp "CPU family to tune for [generic]: " mtune
 
-    rm -rf .git config binhost.asc
-    mkdir config
+    mkdir -p config
     echo "$march ${mtune:-generic}" > config/flags
     copy_config
     find config -type f
     read -rp "These files will be PUBLIC. Continue? [y/N] " ok
     [[ $ok == [yY] ]] || die "nothing was uploaded"
+    rm -rf .git binhost.asc    # only after the user agreed
 
     KEYHOME=$(mktemp -d)
     trap 'gpgconf --homedir "$KEYHOME" --kill all; rm -rf "$KEYHOME"' EXIT
