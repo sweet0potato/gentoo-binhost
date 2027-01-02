@@ -1,9 +1,13 @@
 name: binhost
+run-name: build ${{ inputs.tag }}
 on:
   workflow_dispatch:
     inputs:
-      pkg:
-        required: false
+      pkg: {required: false}
+      tag: {required: false}
+concurrency:
+  group: binhost
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -11,6 +15,8 @@ jobs:
     container:
       image: gentoo/stage3:latest
       options: --privileged
+    outputs:
+      result: ${{ steps.emerge.outcome }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5
@@ -18,89 +24,15 @@ jobs:
           path: /var/cache/binpkgs
           key: binpkgs-${{ github.run_id }}
           restore-keys: binpkgs-
-      - name: Configure
+      - run: bash ci/configure.sh
         env:
           KEY: ${{ secrets.BINHOST_KEY }}
-        run: |
-          emerge-webrsync
-          emaint sync -r gentoo
-          mkdir -p /run/lock
-          cp -a portage/. /etc/portage/
-          cp world /var/lib/portage/world
-          eselect profile set "default/linux/amd64/23.0/desktop"
-
-          mkdir -m 700 /root/sign
-          echo "$KEY" | gpg --homedir /root/sign --batch --import
-          FPR=$(gpg --homedir /root/sign --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
-
-          getuto
-          G="gpg --homedir /etc/portage/gnupg --batch"
-          gpg --homedir /root/sign --export $FPR | $G --import
-          $G --yes --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass --lsign-key $FPR
-          $G --check-trustdb
-
-          cat >> /etc/portage/make.conf <<EOF
-
-          COMMON_FLAGS="-O2 -pipe -march=x86-64-v3 -mtune=alderlake"
-          CFLAGS="\${COMMON_FLAGS}"
-          CXXFLAGS="\${COMMON_FLAGS}"
-          FCFLAGS="\${COMMON_FLAGS}"
-          FFLAGS="\${COMMON_FLAGS}"
-          RUSTFLAGS="-C target-cpu=x86-64-v3"
-          MAKEOPTS="-j$(nproc) -l$(nproc)"
-          EMERGE_DEFAULT_OPTS="--buildpkg-exclude 'virtual/* */*-bin sys-kernel/linux-firmware'"
-          FEATURES="\${FEATURES} buildpkg binpkg-signing getbinpkg"
-          BINPKG_FORMAT="gpkg"
-          BINPKG_GPG_SIGNING_GPG_HOME="/root/sign"
-          BINPKG_GPG_SIGNING_KEY="$FPR"
-          EOF
-
-          # sync extra overlays, if you have any
-          OVERLAYS=$(cat $(find /etc/portage/repos.conf -type f 2>/dev/null) /dev/null \
-              | sed -n 's/^\[\(.*\)\]/\1/p' | grep -vxE 'DEFAULT|gentoo' || true)
-          if [ -n "$OVERLAYS" ]; then
-              emerge -1n --getbinpkg dev-vcs/git
-              for r in $OVERLAYS; do emaint sync -r "$r"; done
-          fi
-      - name: Build
-        id: emerge
+      - id: emerge
         continue-on-error: true
+        run: bash ci/build.sh
         env:
           PKG: ${{ inputs.pkg }}
-        run: |
-          if [ -n "$PKG" ]; then set -- --oneshot $PKG; else set -- -uDN --with-bdeps=y @world; fi
-          ( while sleep 60; do for l in /var/tmp/portage/*/*/temp/build.log; do if [ -f "$l" ]; then echo "--- $l"; tail -n 5 "$l"; fi; done; done ) &
-          trap "kill $!" EXIT
-          timeout 300m emerge --jobs=$(nproc) --load-average=$(nproc) --usepkg --keep-going "$@"
-      - name: Build result
-        env:
-          OK: ${{ steps.emerge.outcome }}
-          PKG: ${{ inputs.pkg || '@world' }}
-        run: |
-          if [ "$OK" = success ]; then
-              echo "::notice::Build SUCCESSFUL: $PKG"
-          else
-              echo "::warning::Build FAILED or incomplete: $PKG"
-          fi
-      - name: Prune packages
-        shell: bash
-        run: |
-          P=/var/cache/binpkgs
-          echo "Before: $(du -sh $P | cut -f1)"
-          rm -rf $P/sys-kernel/linux-firmware $P/virtual $P/*/*-bin
-          # drop anything not signed by our own key
-          find $P -name '*.gpkg.tar' | while read -r f; do
-              tar -xOf "$f" --wildcards '*/Manifest' |
-                  gpg --homedir /root/sign --verify >/dev/null 2>&1 || rm -f "$f"
-          done
-          # keep the two newest builds of each package
-          for d in $P/*/*/; do
-              ls -t "$d"*.gpkg.tar 2>/dev/null | tail -n +3 | xargs -r rm -f || true
-          done
-          find $P -mindepth 1 -type d -empty -delete
-          rm -f $P/Packages*
-          echo "::notice::Build output size: $(du -sh $P | cut -f1)"
-      - run: emaint binhost --fix
+      - run: bash ci/publish.sh
       - uses: actions/cache/save@v5
         if: always()
         with:
@@ -119,3 +51,10 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/deploy-pages@v5
+
+  verdict:
+    needs: [build, deploy]
+    if: needs.build.outputs.result != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::error::Some packages failed to build"; exit 1

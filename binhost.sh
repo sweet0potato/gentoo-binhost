@@ -1,56 +1,161 @@
 #!/usr/bin/env bash
-# usage: ./binhost.sh                  full verbose system update
-#        ./binhost.sh -v <package>     build and install one package
+#   ./binhost.sh                 full update
+#   ./binhost.sh -v cat/name     build and install a package
+#   ./binhost.sh status          follow the latest build
+#   ./binhost.sh sync            push config only
+#   ./binhost.sh setup [name]    make your own binhost from a clone
 set -euo pipefail
-R=sweet0potato/gentoo-binhost
 cd "$(dirname "$(readlink -f "$0")")"
-[[ $# -gt 0 ]] || set -- -vuDN --with-bdeps=y @world
 
-# refresh the package tree when updating
-for a in "$@"; do
-    if [[ $a == --update || $a =~ ^-[a-zA-Z]*u ]]; then doas emaint sync -a; break; fi
-done
+die() { echo "ERROR: $*" >&2; exit 1; }
+SUDO=$(command -v doas || command -v sudo) || die "need doas or sudo"
+repo() { git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##'; }
 
-# what would this laptop have to compile?
+copy_config() {
+    local p img=gentoo/stage3:latest
+    if grep -rqiE --exclude-dir=gnupg --exclude='*~*' \
+        '(token|password|passwd|secret)[a-z_]*=|://[^/ ]+:[^/@ ]+@' /etc/portage 2>/dev/null; then
+        die "possible secret in /etc/portage; nothing copied"
+    fi
+    rm -rf config/portage; mkdir -p config/portage
+    tar -C /etc/portage --exclude=./gnupg --exclude=./make.profile \
+        --exclude=mybinhost.conf --exclude='*~' --exclude='*~echo' \
+        -cf - . | tar -C config/portage -xf -
+    cp /var/lib/portage/world config/world
+    p=$(readlink -f /etc/portage/make.profile); p=${p##*/profiles/}
+    echo "$p" > config/profile
+    [[ $p != *systemd* ]] || img=gentoo/stage3:systemd
+    sed -i "s|image: gentoo/stage3:.*|image: $img|" .github/workflows/build.yml
+}
+
+sync_config() {
+    git pull -q --rebase --autostash
+    copy_config
+    git add -A config .github
+    git diff --cached --quiet || git commit -qm "sync config"
+    git push -q
+}
+
+watch_run() {
+    local id=$1 out result
+    SECONDS=0
+    while true; do
+        out=$(gh run view "$id" -R "$R" --json status,jobs -q '.status,
+            (.jobs[].steps[]? | (if .status == "completed" then .conclusion
+             elif .status == "in_progress" then "NOW" else "wait" end) + "  " + .name)')
+        clear
+        echo "https://github.com/$R/actions/runs/$id (watching ${SECONDS}s)"
+        echo "$out"
+        [[ ${out%%$'\n'*} != completed ]] || break
+        sleep 30
+    done
+    result=$(gh run view "$id" -R "$R" --json conclusion -q .conclusion)
+    echo "RESULT: $result"
+    command -v notify-send >/dev/null && notify-send binhost "Build: $result" || true
+    [[ $result == success ]] && return
+    gh run view "$id" -R "$R" --log | grep -E '\* ERROR:|!!!' | cut -f3- | tail -n 20 || true
+    return 1
+}
+
+build() {
+    local tag id="" i
+    tag="$(date +%s)-$$"
+    gh workflow run build.yml -R "$R" -f pkg="$1" -f tag="$tag"
+    for i in {1..30}; do
+        sleep 5
+        id=$(gh run list -R "$R" -w build.yml -L 20 --json databaseId,displayTitle \
+            -q ".[] | select(.displayTitle == \"build $tag\") | .databaseId")
+        [[ -z $id ]] || break
+    done
+    [[ -n $id ]] || die "the build did not appear; check the Actions page"
+    watch_run "$id"
+}
+
 plan() {
     local out
-    echo ">>> Calculating dependencies, this can take a few minutes..." >&2
-    out=$(doas emerge -p --color=n --getbinpkg --usepkg "$@") || { echo "$out" >&2; return 1; }
-    sed -nE 's/^\[ebuild[^]]*\] +([^ :]+).*/=\1/p' <<<"$out" | sed -E '/^=virtual\/|^=sys-kernel\/linux-firmware-|-bin-[0-9]/d'
+    echo ">>> Calculating dependencies..." >&2
+    out=$($SUDO emerge -p --color=n --getbinpkg --usepkg "$@") || { echo "$out" >&2; return 1; }
+    sed -nE 's/^\[ebuild[^]]*\] +([^ :]+).*/=\1/p' <<<"$out" |
+        sed -E '/^=virtual\/|^=sys-kernel\/linux-firmware-|-bin-[0-9]/d'
 }
-list=$(plan "$@")
 
+connect() {
+    local owner=${R%/*} fpr
+    fpr=$(gpg --with-colons --show-keys binhost.asc | awk -F: '/^fpr/ && !n++ {print $10}')
+    $SUDO mkdir -p /etc/portage/binrepos.conf
+    printf '%s\n' '[mybinhost]' 'priority = 10000' \
+        "sync-uri = https://${owner,,}.github.io/${R#*/}/" 'verify-signature = true' |
+        $SUDO tee /etc/portage/binrepos.conf/mybinhost.conf >/dev/null
+    $SUDO getuto
+    local G=($SUDO gpg --homedir /etc/portage/gnupg --batch --yes)
+    "${G[@]}" --import binhost.asc
+    "${G[@]}" --pinentry-mode loopback --passphrase-file /etc/portage/gnupg/pass --lsign-key "$fpr"
+    "${G[@]}" --check-trustdb
+}
+
+setup() {
+    local name=${1:-gentoo-binhost} owner march=x86-64 mtune ok c
+    [[ $EUID -ne 0 ]] || die "run as your normal user"
+    for c in git gh gpg; do command -v $c >/dev/null || die "install $c first"; done
+    gh auth status >/dev/null 2>&1 || gh auth login -s workflow
+    gh auth setup-git
+    owner=$(gh api user -q .login)
+    [[ $(repo 2>/dev/null) != "$owner/"* ]] || die "this clone is already your binhost"
+    ! gh repo view "$owner/$name" >/dev/null 2>&1 || die "$owner/$name already exists"
+    grep -qw avx2 /proc/cpuinfo && march=x86-64-v3
+    read -rp "CPU family to tune for [generic]: " mtune
+
+    rm -rf .git config binhost.asc
+    mkdir config
+    echo "$march ${mtune:-generic}" > config/flags
+    copy_config
+    find config -type f
+    read -rp "These files will be PUBLIC. Continue? [y/N] " ok
+    [[ $ok == [yY] ]] || die "nothing was uploaded"
+
+    KEYHOME=$(mktemp -d)
+    trap 'gpgconf --homedir "$KEYHOME" --kill all; rm -rf "$KEYHOME"' EXIT
+    gpg --homedir "$KEYHOME" --batch --passphrase '' --quick-gen-key "my binhost" ed25519 sign never
+    gpg --homedir "$KEYHOME" --armor --export > binhost.asc
+
+    git init -q -b main
+    git config user.name >/dev/null || git config user.name "$owner"
+    git config user.email >/dev/null || git config user.email "$owner@users.noreply.github.com"
+    git add -A
+    git commit -qm "binhost setup"
+    gh repo create "$name" --public --source=. --push
+    R="$owner/$name"
+    gpg --homedir "$KEYHOME" --armor --export-secret-keys | gh secret set BINHOST_KEY -R "$R"
+    gh api -X POST "repos/$R/pages" -f build_type=workflow >/dev/null
+    connect
+    echo "Done. Now run ./binhost.sh"
+}
+
+if [[ ${1:-} == setup ]]; then shift; setup "$@"; exit; fi
+R=$(repo)
+case ${1:-} in
+    status)
+        watch_run "$(gh run list -R "$R" -w build.yml -L 1 --json databaseId -q '.[0].databaseId')"
+        exit ;;
+    sync) sync_config; exit ;;
+esac
+
+[[ $# -gt 0 ]] || set -- -vuDN --with-bdeps=y @world
+for a in "$@"; do
+    if [[ $a == --update || $a =~ ^-[a-zA-Z]*u ]]; then $SUDO emaint sync -a; break; fi
+done
+
+list=$(plan "$@")
 if [[ -n $list ]]; then
     echo "GitHub needs to build:"; echo "$list"
-
-    # send current config
-    git pull -q --ff-only
-    cp /var/lib/portage/world world
-    rm -rf portage; mkdir portage
-    tar -C /etc/portage --exclude=./gnupg --exclude=./make.profile \
-        --exclude=mybinhost.conf --exclude='*~' --exclude='*~echo' -cf - . | tar -C portage -xf -
-    find portage -type f -exec sed -i -E \
-        -e 's/-march=[A-Za-z0-9_.-]+/-march=x86-64-v3/g' \
-        -e 's/-mtune=[A-Za-z0-9_.-]+/-mtune=alderlake/g' \
-        -e 's/target-cpu=native/target-cpu=x86-64-v3/g' {} +
-    if grep -rqiE '(token|password|passwd|secret)[a-z_]*=|://[^/ ]+:[^/@ ]+@' portage; then
-        echo "Possible secret in portage config; not pushing." >&2; exit 1
-    fi
-    git add -A world portage
-    git diff --cached --quiet || { git commit -qm "sync config"; git push -q; }
-
-    # build and wait
-    last() { gh run list -R $R -w build.yml -e workflow_dispatch -L1 --json databaseId -q '.[0].databaseId'; }
-    old=$(last)
-    gh workflow run build.yml -R $R -f pkg="$(echo $list)"
-    id=$old
-    while [[ $id == "$old" ]]; do sleep 5; id=$(last); done
-    gh run watch "$id" -R $R --exit-status || echo "Build run failed; check it before continuing."
-
-    left=$(plan "$@")
-    if [[ -n $left ]]; then
-        echo "Still not available as binaries (GitHub Pages can lag ~10 min):"; echo "$left"
+    sync_config
+    if build "$(echo $list)"; then
+        for i in {1..10}; do    # GitHub Pages can lag
+            [[ -n $(plan "$@") ]] || break
+            sleep 60
+        done
+    else
+        echo "Build had errors. Check the preview before saying yes."
     fi
 fi
-
-doas emerge -a --getbinpkg --usepkg "$@"
+$SUDO emerge -a --getbinpkg --usepkg "$@"
