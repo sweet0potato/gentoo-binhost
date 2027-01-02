@@ -36,4 +36,5 @@ else
     result="Build finished OK"
     echo "$result"
 fi
+grep -E '##\[(notice|warning)\]Build' <<<"$log" | sed 's/.*##\[[a-z]*\]//' || true
 command -v notify-send >/dev/null && notify-send "binhost" "$result" || true

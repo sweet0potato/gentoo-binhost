@@ -63,6 +63,7 @@ jobs:
               for r in $OVERLAYS; do emaint sync -r "$r"; done
           fi
       - name: Build
+        id: emerge
         continue-on-error: true
         env:
           PKG: ${{ inputs.pkg }}
@@ -71,13 +72,23 @@ jobs:
           ( while sleep 60; do for l in /var/tmp/portage/*/*/temp/build.log; do if [ -f "$l" ]; then echo "--- $l"; tail -n 5 "$l"; fi; done; done ) &
           trap "kill $!" EXIT
           timeout 300m emerge --jobs=$(nproc) --load-average=$(nproc) --usepkg --keep-going "$@"
+      - name: Build result
+        env:
+          OK: ${{ steps.emerge.outcome }}
+          PKG: ${{ inputs.pkg || '@world' }}
+        run: |
+          if [ "$OK" = success ]; then
+              echo "::notice::Build SUCCESSFUL: $PKG"
+          else
+              echo "::warning::Build FAILED or incomplete: $PKG"
+          fi
       - run: emaint binhost --fix
       - uses: actions/cache/save@v5
         if: always()
         with:
           path: /var/cache/binpkgs
           key: binpkgs-${{ github.run_id }}
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: /var/cache/binpkgs
 
