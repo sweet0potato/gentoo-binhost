@@ -431,6 +431,7 @@ dev-util/spirv-tools:0
 dev-util/vulkan-headers:0
 dev-util/wayland-scanner:0
 dev-vcs/git:0
+games-misc/cowsay:0
 games-misc/fortune-mod:0
 games-misc/fortune-mod-all:0
 games-misc/fortune-mod-bofh-excuses:0
@@ -543,6 +544,7 @@ media-libs/giflib:0
 media-libs/glu:0
 media-libs/glycin:2
 media-libs/glycin-loaders:2
+media-libs/gmmlib:0
 media-libs/graphene:0
 media-libs/gst-plugins-bad:1.0
 media-libs/gst-plugins-base:1.0
@@ -574,6 +576,8 @@ media-libs/libpulse:0
 media-libs/libsdl:0
 media-libs/libsdl2:0
 media-libs/libsndfile:0
+media-libs/libva:0
+media-libs/libva-intel-media-driver:0
 media-libs/libvorbis:0
 media-libs/libwebp:0
 media-libs/mesa:0
@@ -603,6 +607,7 @@ media-sound/liblc3:0
 media-sound/mpg123-base:0
 media-sound/pavucontrol:0
 media-video/ffmpeg:0
+media-video/gpu-screen-recorder:0
 media-video/mpv:0
 media-video/pipewire:0
 media-video/wireplumber:0

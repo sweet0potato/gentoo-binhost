@@ -19,6 +19,7 @@ dev-python/zstandard
 dev-util/github-cli
 dev-util/shellcheck-bin
 dev-vcs/git
+games-misc/cowsay
 games-misc/fortune-mod-all
 gnome-base/nautilus
 gui-apps/noctalia
@@ -31,7 +32,9 @@ gui-wm/niri
 media-fonts/corefonts
 media-fonts/fonts-meta
 media-fonts/nerdfonts
+media-libs/libva-intel-media-driver
 media-sound/pavucontrol
+media-video/gpu-screen-recorder
 media-video/pipewire
 net-misc/chrony
 net-misc/dhcpcd
@@ -39,6 +42,7 @@ net-misc/networkmanager
 net-wireless/iw
 net-wireless/wpa_supplicant
 sys-apps/pciutils
+sys-apps/xdg-desktop-portal-gnome
 sys-block/io-scheduler-udev-rules
 sys-boot/grub
 sys-boot/plymouth
