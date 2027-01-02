@@ -1,6 +1,7 @@
 name: binhost
 run-name: build ${{ inputs.tag }}
 on:
+  schedule: [{cron: "0 18 * * *"}]
   workflow_dispatch:
     inputs:
       pkg: {required: false}
@@ -32,6 +33,12 @@ jobs:
         run: bash ci/build.sh
         env:
           PKG: ${{ inputs.pkg }}
+      - uses: actions/upload-artifact@v7
+        if: steps.emerge.outcome == 'failure'
+        with:
+          name: build-logs
+          path: /var/tmp/portage/*/*/temp/build.log
+          if-no-files-found: ignore
       - run: bash ci/publish.sh
       - uses: actions/cache/save@v5
         if: always()

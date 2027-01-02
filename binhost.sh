@@ -118,6 +118,7 @@ setup() {
     gpg --homedir "$KEYHOME" --batch --passphrase '' --quick-gen-key "my binhost" ed25519 sign never
     gpg --homedir "$KEYHOME" --armor --export > binhost.asc
 
+    sed -i "s|sweet0potato/gentoo-binhost/actions|$owner/$name/actions|g" README.md
     git init -q -b main
     git config user.name >/dev/null || git config user.name "$owner"
     git config user.email >/dev/null || git config user.email "$owner@users.noreply.github.com"
@@ -136,6 +137,31 @@ R=$(repo)
 case ${1:-} in
     status)
         watch_run "$(gh run list -R "$R" -w build.yml -L 1 --json databaseId -q '.[0].databaseId')"
+        exit ;;
+    now) sync_config; build ""; exit ;;
+    list)
+        o=${R%/*}
+        curl -fsS "https://${o,,}.github.io/${R#*/}/Packages" | sed -n 's/^CPV: //p'
+        exit ;;
+    log)
+        id=$(gh run list -R "$R" -w build.yml -s failure -L 1 --json databaseId -q '.[0].databaseId')
+        [[ -n $id ]] || die "no failed runs"
+        d=$(mktemp -d)
+        gh run download "$id" -R "$R" -n build-logs -D "$d" || die "that run saved no logs"
+        find "$d" -name build.log -exec tail -n 30 {} +
+        echo "Full logs: $d"
+        exit ;;
+    cancel)
+        for id in $(gh run list -R "$R" -w build.yml -L 10 --json databaseId,status \
+                -q '.[] | select(.status != "completed") | .databaseId'); do
+            gh run cancel "$id" -R "$R"
+        done
+        exit ;;
+    help|--help|-h)
+        printf '%s\n' "./binhost.sh [emerge args]   build, then install" \
+            "  status | now | cancel    follow, start or stop builds" \
+            "  log | list | sync        failed logs, packages, push config" \
+            "  setup [name]             make your own binhost"
         exit ;;
     sync) sync_config; exit ;;
 esac

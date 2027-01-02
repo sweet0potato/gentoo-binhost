@@ -1,5 +1,7 @@
 # gentoo-binhost
 
+![build](https://github.com/sweet0potato/gentoo-binhost/actions/workflows/build.yml/badge.svg)
+
 GitHub Actions compiles Gentoo packages; GitHub Pages serves them.
 
 ## Use
@@ -7,6 +9,9 @@ GitHub Actions compiles Gentoo packages; GitHub Pages serves them.
     ./binhost.sh                 # full update
     ./binhost.sh -v cat/name     # build and install a package
     ./binhost.sh status          # follow the latest build
+
+Also: `now`, `cancel`, `log`, `list`, `sync`, `help`.
+Builds also run nightly.
 
 ## Make your own (amd64, not musl)
 
