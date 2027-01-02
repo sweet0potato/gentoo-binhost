@@ -14,6 +14,7 @@ done
 # what would this laptop have to compile?
 plan() {
     local out
+    echo ">>> Calculating dependencies, this can take a few minutes..." >&2
     out=$(doas emerge -p --color=n --getbinpkg --usepkg "$@") || { echo "$out" >&2; return 1; }
     sed -nE 's/^\[ebuild[^]]*\] +([^ :]+).*/=\1/p' <<<"$out"
 }
