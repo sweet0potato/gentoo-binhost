@@ -32,6 +32,7 @@ the compiling instead. Standard runners are free for public repositories.
 - [Troubleshooting](#troubleshooting)
 - [Security](#security)
 - [Limits](#limits)
+- [License](#license)
 - [AI disclosure](#ai-disclosure)
 
 ## Commands
@@ -89,6 +90,10 @@ per package. Everything else comes from Gentoo's own sources.
 | `config/profile` | Portage profile |
 | `config/flags` | `-march` and `-mtune` values |
 | `binhost.asc` | public signing key |
+| `.github/workflows/lint.yml` | checks the scripts with ShellCheck |
+| `.github/dependabot.yml` | monthly updates for GitHub Actions |
+| `CONTRIBUTING.md` | commit and script rules |
+| `LICENSE` | MIT license |
 
 ## Configuration
 
@@ -152,6 +157,9 @@ Install with `doas emerge -av --getbinpkg cat/name`. Do not run
 
 ## Maintenance
 
+**Update GitHub Actions:** Dependabot opens pull requests monthly. Read
+the release notes, merge, then run `./binhost.sh now` to test the build.
+
 **Replace the signing key** if it may have leaked:
 
     export GNUPGHOME=$(mktemp -d)
@@ -198,6 +206,11 @@ its settings if you no longer need it.
 - GitHub Pages sites are limited to about 1 GB.
 - Do not publish software you may not redistribute.
 - Follow GitHub's terms on Actions use, and avoid needless builds.
+
+## License
+
+The scripts and documentation are under the [MIT license](LICENSE).
+Published packages keep their own licenses.
 
 ## AI disclosure
 
