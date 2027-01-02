@@ -28,7 +28,8 @@ the compiling instead. Standard runners are free for public repositories.
 - **Less to maintain:** no custom upload or cleanup of old release files.
 
 The trade-off is size: a Pages site is limited to 1 GB. Releases has no
-total limit, so it is the option to revisit if the binhost outgrows Pages.
+total limit, so the [publish modes](#publish-modes) can move package files
+there. The index stays on Pages, and is switched only after the upload.
 
 ## Contents
 
@@ -61,6 +62,7 @@ Run these inside the repo folder.
 | `./binhost.sh log` | logs from the last failed build |
 | `./binhost.sh list` | published packages |
 | `./binhost.sh delete cat/name` | remove a published package (or `all`) |
+| `./binhost.sh mode [name]` | show or set `pages`, `releases` or `auto` |
 | `./binhost.sh sync` | push Portage config only |
 | `./binhost.sh setup [name]` | make your own binhost from a clone |
 | `./binhost.sh help` | short help |
@@ -96,6 +98,20 @@ Anything still in your config is built again by the next full or nightly
 build, so remove it from your system and run `./binhost.sh sync` first if
 it should stay gone.
 
+## Publish modes
+
+Pages always serves the package index, so your machine needs no changes
+when the mode does. Run `./binhost.sh now` after changing it.
+
+| Mode | Where package files go |
+|---|---|
+| `pages` (default) | Pages; publishing fails above 1 GB |
+| `releases` | a GitHub release per publish |
+| `auto` | Pages, then Releases above 900 MiB; back below 700 MiB |
+
+In `releases` mode the current and previous releases are kept, or only the
+current one after a delete. Back on Pages, releases older than 2 days go.
+
 ## Files
 
 | Path | Purpose |
@@ -105,6 +121,8 @@ it should stay gone.
 | `ci/build.sh` | compiles, retries failures, prints log tails every minute |
 | `ci/publish.sh` | prunes and indexes packages |
 | `ci/delete.sh` | removes published packages on request |
+| `ci/release.py` | chooses Pages or Releases, cleans up old releases |
+| `ci/publish-mode` | the chosen mode |
 | `.github/workflows/build.yml` | build, deploy and report |
 | `config/portage/` | copy of `/etc/portage` |
 | `config/world` | copy of the world file |
@@ -227,7 +245,8 @@ its settings if you no longer need it.
 
 - The build step stops after 5 hours, setup and retry included; run it again to
   continue.
-- GitHub Pages sites are limited to about 1 GB.
+- GitHub Pages sites are limited to about 1 GB. A release holds up to
+  1000 files, each under 2 GiB.
 - Do not publish software you may not redistribute.
 - Follow GitHub's terms on Actions use, and avoid needless builds.
 

@@ -173,6 +173,7 @@ case ${1:-} in
             "  status | now | cancel    follow, start or stop builds" \
             "  log | list | sync        failed logs, packages, push config" \
             "  delete cat/name | all    remove published packages" \
+            "  mode [auto|pages|releases]  where package files go" \
             "  setup [name]             make your own binhost"
         exit ;;
     delete)
@@ -184,6 +185,17 @@ case ${1:-} in
         read -rp "Delete from the binhost: $* ? [y/N] " ok
         [[ $ok == [yY] ]] || die "nothing was deleted"
         build "" "$*"
+        exit ;;
+    mode)
+        if [[ $# -lt 2 ]]; then cat ci/publish-mode; exit; fi
+        [[ $2 =~ ^(auto|pages|releases)$ ]] || die "usage: ./binhost.sh mode [auto|pages|releases]"
+        git pull -q --rebase --autostash
+        echo "$2" > ci/publish-mode
+        git add ci/publish-mode
+        git diff --cached --quiet -- ci/publish-mode ||
+            git commit -qm "ci: publish mode $2" ci/publish-mode
+        git push -q
+        echo "Mode: $2. Run ./binhost.sh now to apply it."
         exit ;;
     sync) sync_config; exit ;;
 esac
