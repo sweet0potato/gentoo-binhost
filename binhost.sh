@@ -16,7 +16,7 @@ plan() {
     local out
     echo ">>> Calculating dependencies, this can take a few minutes..." >&2
     out=$(doas emerge -p --color=n --getbinpkg --usepkg "$@") || { echo "$out" >&2; return 1; }
-    sed -nE 's/^\[ebuild[^]]*\] +([^ :]+).*/=\1/p' <<<"$out" | sed -E '/^=(sys-kernel|virtual)\/|-bin-[0-9]/d'
+    sed -nE 's/^\[ebuild[^]]*\] +([^ :]+).*/=\1/p' <<<"$out" | sed -E '/^=virtual\/|^=sys-kernel\/linux-firmware-|-bin-[0-9]/d'
 }
 list=$(plan "$@")
 

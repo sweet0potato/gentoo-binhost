@@ -48,7 +48,7 @@ jobs:
           FFLAGS="\${COMMON_FLAGS}"
           RUSTFLAGS="-C target-cpu=x86-64-v3"
           MAKEOPTS="-j$(nproc) -l$(nproc)"
-          EMERGE_DEFAULT_OPTS=""
+          EMERGE_DEFAULT_OPTS="--buildpkg-exclude 'virtual/* */*-bin sys-kernel/linux-firmware'"
           FEATURES="\${FEATURES} buildpkg binpkg-signing getbinpkg"
           BINPKG_FORMAT="gpkg"
           BINPKG_GPG_SIGNING_GPG_HOME="/root/sign"
@@ -87,7 +87,7 @@ jobs:
         run: |
           P=/var/cache/binpkgs
           echo "Before: $(du -sh $P | cut -f1)"
-          rm -rf $P/sys-kernel $P/virtual $P/*/*-bin
+          rm -rf $P/sys-kernel/linux-firmware $P/virtual $P/*/*-bin
           # drop anything not signed by our own key
           find $P -name '*.gpkg.tar' | while read -r f; do
               tar -xOf "$f" --wildcards '*/Manifest' |
