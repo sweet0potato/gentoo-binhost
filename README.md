@@ -59,3 +59,7 @@ Trust the key (from this folder):
 - GitHub Pages sites are limited to about 1 GB.
 - This repo is public. Never put secrets in `/etc/portage`.
 - The signing key is stored in the `BINHOST_KEY` repository secret.
+
+## Make your own
+
+See [GUIDE.md](GUIDE.md).
