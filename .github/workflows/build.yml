@@ -82,6 +82,24 @@ jobs:
           else
               echo "::warning::Build FAILED or incomplete: $PKG"
           fi
+      - name: Prune packages
+        shell: bash
+        run: |
+          P=/var/cache/binpkgs
+          echo "Before: $(du -sh $P | cut -f1)"
+          rm -rf $P/sys-kernel $P/virtual $P/*/*-bin
+          # drop anything not signed by our own key
+          find $P -name '*.gpkg.tar' | while read -r f; do
+              tar -xOf "$f" --wildcards '*/Manifest' |
+                  gpg --homedir /root/sign --verify >/dev/null 2>&1 || rm -f "$f"
+          done
+          # keep the two newest builds of each package
+          for d in $P/*/*/; do
+              ls -t "$d"*.gpkg.tar 2>/dev/null | tail -n +3 | xargs -r rm -f || true
+          done
+          find $P -mindepth 1 -type d -empty -delete
+          rm -f $P/Packages*
+          echo "::notice::Build output size: $(du -sh $P | cut -f1)"
       - run: emaint binhost --fix
       - uses: actions/cache/save@v5
         if: always()
