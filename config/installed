@@ -1,4 +1,5 @@
 acct-group/audio:0
+acct-group/avahi:0
 acct-group/cdrom:0
 acct-group/cron:0
 acct-group/crontab:0
@@ -10,11 +11,13 @@ acct-group/input:0
 acct-group/jobserver:0
 acct-group/kmem:0
 acct-group/kvm:0
+acct-group/libreoffice:0
 acct-group/lp:0
 acct-group/lpadmin:0
 acct-group/mail:0
 acct-group/man:0
 acct-group/messagebus:0
+acct-group/netdev:0
 acct-group/ntp:0
 acct-group/openct:0
 acct-group/pcscd:0
@@ -31,7 +34,9 @@ acct-group/tape:0
 acct-group/tty:0
 acct-group/usb:0
 acct-group/video:0
+acct-user/avahi:0
 acct-user/cron:0
+acct-user/libreoffice:0
 acct-user/mail:0
 acct-user/man:0
 acct-user/messagebus:0
@@ -71,6 +76,7 @@ app-arch/ncompress:0
 app-arch/tar:0
 app-arch/unzip:0
 app-arch/xz-utils:0
+app-arch/zip:0
 app-arch/zstd:0
 app-crypt/argon2:0
 app-crypt/gcr:0
@@ -80,6 +86,7 @@ app-crypt/gpgme:1
 app-crypt/libb2:0
 app-crypt/libmd:0
 app-crypt/libsecret:0
+app-crypt/mit-krb5:0
 app-crypt/p11-kit:0
 app-crypt/pinentry:0
 app-crypt/rhash:0
@@ -112,6 +119,7 @@ app-misc/mime-types:0
 app-misc/nnn:0
 app-misc/pax-utils:0
 app-misc/tinysparql:3
+app-office/libreoffice-bin:0
 app-portage/eix:0
 app-portage/elt-patches:0
 app-portage/gemato:0
@@ -228,10 +236,13 @@ dev-libs/libbsd:0
 dev-libs/libbytesize:0
 dev-libs/libcdio:0
 dev-libs/libcdio-paranoia:0
+dev-libs/libdaemon:0
 dev-libs/libdbusmenu:0
 dev-libs/libedit:0
 dev-libs/libei:0
+dev-libs/libev:0
 dev-libs/libevdev:0
+dev-libs/libevent:0
 dev-libs/libffi:0
 dev-libs/libgcrypt:0
 dev-libs/libgit2:0
@@ -257,7 +268,9 @@ dev-libs/libunistring:0
 dev-libs/libusb:1
 dev-libs/libutf8proc:0
 dev-libs/libuv:0
+dev-libs/libverto:0
 dev-libs/libxml2:2
+dev-libs/libxml2-compat:2
 dev-libs/libxmlb:0
 dev-libs/libxslt:0
 dev-libs/libyaml:0
@@ -613,6 +626,7 @@ media-video/pipewire:0
 media-video/wireplumber:0
 net-dialup/ppp:0
 net-dialup/ppp-scripts:0
+net-dns/avahi:0
 net-dns/c-ares:0
 net-dns/libidn2:0
 net-firewall/iptables:0

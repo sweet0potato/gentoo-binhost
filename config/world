@@ -9,6 +9,7 @@ app-misc/ani-cli
 app-misc/fastfetch
 app-misc/klavaro
 app-misc/nnn
+app-office/libreoffice-bin
 app-portage/eix
 app-portage/genlop
 app-portage/gentoolkit
