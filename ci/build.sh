@@ -27,10 +27,27 @@ if [[ -n $extra ]]; then run --oneshot --noreplace --getbinpkg $extra || true; f
 
 if run "${target[@]}"; then exit 0; fi
 
-echo "::warning::Build failed; installing the laptop's packages and retrying"
+# Install atoms; if the set is refused, split it so one bad atom cannot block the rest.
+fill() {
+    (($#)) || return 0
+    if run --oneshot --noreplace --getbinpkg --backtrack=100 "$@"; then return 0; fi
+    (($# > 1)) || { echo "::warning::Could not install $1"; return 0; }
+    local half=$(($# / 2))
+    fill "${@:1:half}"
+    fill "${@:half+1}"
+}
+
+echo "::warning::Build failed; installing the laptop's build tools and retrying"
 have=()
+tools=()
 while read -r atom; do
-    if [[ -n $(portageq best_visible / "$atom" 2>/dev/null) ]]; then have+=("$atom"); fi
+    [[ -n $(portageq best_visible / "$atom" 2>/dev/null) ]] || continue
+    have+=("$atom")
+    case $atom in dev-build/*|dev-util/*|virtual/*) tools+=("$atom") ;; esac
 done < config/installed
+fill "${tools[@]}"
+if run "${target[@]}"; then exit 0; fi
+
+echo "::warning::Still failing; installing all of the laptop's packages"
 run --oneshot --noreplace --getbinpkg --backtrack=100 "${have[@]}" || true
 run "${target[@]}"
