@@ -79,7 +79,8 @@ It uses `doas`, or `sudo` if `doas` is not installed.
 4. GitHub installs your laptop's build tools, then builds, signs and
    publishes those packages. If the build fails, it installs everything
    else your laptop has and tries again.
-5. Runs `emerge`, which asks before installing.
+5. Runs `emerge`, which asks before installing. Full updates also
+   reinstall packages that were rebuilt at the same version.
 
 A nightly build also runs at 18:00 UTC (02:00 UTC+8), using the last
 pushed config.
@@ -187,24 +188,18 @@ Remove secrets first.
 ## Connect another machine
 
 It needs a compatible CPU, the same profile and matching USE flags.
-Clone your repo, then create `/etc/portage/binrepos.conf/mybinhost.conf`:
+Install `git` and `app-crypt/gnupg`, then clone your repo and connect:
 
-    [mybinhost]
-    priority = 10000
-    sync-uri = https://USER.github.io/REPO/
-    location = /var/cache/binhost/mybinhost
-    verify-signature = true
+    git clone https://github.com/USER/REPO
+    cd REPO
+    ./binhost.sh connect
 
-Find the key fingerprint with `gpg --show-keys binhost.asc`, then:
+This writes `/etc/portage/binrepos.conf/mybinhost.conf` with its own cache
+`location`, then imports and trusts the key in `binhost.asc`.
 
-    doas getuto
-    doas gpg --homedir /etc/portage/gnupg --import binhost.asc
-    doas gpg --homedir /etc/portage/gnupg --batch --yes --pinentry-mode loopback \
-        --passphrase-file /etc/portage/gnupg/pass --lsign-key FINGERPRINT
-    doas gpg --homedir /etc/portage/gnupg --check-trustdb
-
-Install with `doas emerge -av --getbinpkg cat/name`. Do not run
-`binhost.sh` on a second machine: it would overwrite the shared config.
+Install with `doas emerge -av --getbinpkg cat/name`. On a second machine,
+run only `connect`, `list` and `help`: other commands can change the shared
+config or published packages.
 
 ## Maintenance
 
@@ -222,11 +217,13 @@ the release notes, merge, then run `./binhost.sh now` to test the build.
     git commit -am "new signing key" && git push
 
 Then remove the old key from `/etc/portage/gnupg` with
-`--delete-keys`, trust the new one as above and run `./binhost.sh now`.
+`--delete-keys`, run `./binhost.sh connect` to trust the new one, then
+`./binhost.sh now`. Other machines need `git pull` first.
 
 **Remove the binhost** from a machine:
 
     doas rm /etc/portage/binrepos.conf/mybinhost.conf
+    doas rm -rf /var/cache/binhost/mybinhost
 
 Delete its key from `/etc/portage/gnupg`, and delete the GitHub repo in
 its settings if you no longer need it.
@@ -239,7 +236,9 @@ its settings if you no longer need it.
 | Preview shows `[ebuild]` | versions or USE flags differ, or Pages is still updating; wait a few minutes |
 | Blank screen after password | dependencies are being calculated |
 | Push fails | check `gh auth status` |
-| Signature error | trust the key again, as above |
+| Signature error | `git pull`, then `./binhost.sh connect` |
+| Two binhosts share a `location` | give each entry in `/etc/portage/binrepos.conf` its own, then `./binhost.sh sync` |
+| Set up before `connect` existed | run `./binhost.sh connect` once to add the `location` line |
 | Compiles although a package is listed | compare USE flags: `emerge -pv --getbinpkg --usepkgonly --binpkg-respect-use=n cat/name` |
 | Linker errors after installing | update GCC to the latest stable version |
 | Nightly builds stopped | GitHub disables schedules after 60 days without activity; re-enable in the Actions tab |
