@@ -1,7 +1,7 @@
 name: lint
 on:
   push:
-    paths: ['binhost.sh', 'ci/**', 'tests/**', '.github/workflows/lint.yml']
+    paths: ['binhost.sh', 'install.sh', 'ci/**', 'tests/**', '.github/workflows/lint.yml']
   pull_request:
 
 jobs:
@@ -9,5 +9,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: shellcheck --severity=error binhost.sh ci/*.sh
+      - run: shellcheck --severity=error binhost.sh install.sh ci/*.sh
       - run: python3 -m unittest discover -s tests -v

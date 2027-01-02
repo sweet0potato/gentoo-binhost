@@ -74,11 +74,11 @@ It uses `doas`, or `sudo` if `doas` is not installed.
 
 1. For updates, syncs the package trees.
 2. Runs a preview to find what this machine would have to compile.
-3. Copies `/etc/portage`, `world` and the installed package list into You see the changes and must agree before anything is pushed.
-   `config/` and pushes.
-4. GitHub installs your laptop's build tools, then builds, signs and Signing happens in a separate job where no ebuild runs.
-   publishes those packages. If the build fails, it installs everything
-   else your laptop has and tries again.
+3. Copies `/etc/portage`, `world` and the installed package list into
+   `config/`, shows you the changes and pushes only after you agree.
+4. GitHub installs your laptop's build tools and builds those packages. If
+   the build fails, it installs everything else your laptop has and tries
+   again. A separate job, where no ebuild runs, signs them before publishing.
 5. Runs `emerge`, which asks before installing. Full updates also
    reinstall packages that were rebuilt at the same version.
 
@@ -127,10 +127,11 @@ Every entry in `/etc/portage/binrepos.conf` needs its own `location`.
 | Path | Purpose |
 |---|---|
 | `binhost.sh` | everything you run |
-| `ci/configure.sh` | sets up the builder and signing key |
+| `install.sh` | makes a new binhost from this project |
+| `ci/configure.sh` | sets up the builder; trusts the public key only |
 | `ci/build.sh` | compiles, retries failures, prints log tails every minute |
-| `ci/publish.sh`               | prunes packages                                           |
-| `ci/sign.sh`                  | signs and indexes packages in a clean job                 |
+| `ci/publish.sh` | prunes packages |
+| `ci/sign.sh` | signs and indexes packages in a clean job |
 | `ci/delete.sh` | removes published packages on request |
 | `ci/release.py` | chooses Pages or Releases, cleans up old releases |
 | `ci/publish-mode` | the chosen mode |
@@ -141,15 +142,18 @@ Every entry in `/etc/portage/binrepos.conf` needs its own `location`.
 | `config/profile` | Portage profile |
 | `config/flags` | `-march` and `-mtune` values |
 | `binhost.asc` | public signing key |
-| `.github/workflows/lint.yml` | checks the scripts with ShellCheck |
+| `.github/workflows/lint.yml` | runs ShellCheck and the tests |
+| `tests/` | tests for the installer and release cleanup |
 | `.github/dependabot.yml` | monthly updates for GitHub Actions |
 | `CONTRIBUTING.md` | commit and script rules |
 | `LICENSE` | MIT license |
 
 ## Configuration
 
-Edit `/etc/portage` as usual; `config/portage/` is overwritten on every Your compiler flags are kept, except `-march` and `-mtune`.
+Edit `/etc/portage` as usual; `config/portage/` is overwritten on every
 sync. USE flags, keywords, licenses, masks and overlays are all copied.
+Your compiler flags are kept, except `-march` and `-mtune`, which come from
+`config/flags`.
 
 The builder targets `x86-64-v3` tuned for Alder Lake (Intel Core
 i3-1215U), not `native`, because its CPU differs from the laptop's.
@@ -159,32 +163,30 @@ To change the schedule, edit the `cron` line in the workflow. It uses UTC.
 
 ## Make your own
 
-For amd64 Gentoo (not musl). You need a GitHub account.
+For amd64 Gentoo (not musl) with `doas` or `sudo`. You need a GitHub account.
 
 **Your repo will be public**, including `/etc/portage`, your world file
 and the list of installed packages (kernels and firmware left out).
 Remove secrets first.
 
-1. Install the tools:
+Download the installer, read it, check your machine, then install. Run it
+as your normal user, not through `doas`:
 
-       doas emerge -a dev-vcs/git dev-util/github-cli app-crypt/gnupg
+    wget https://raw.githubusercontent.com/sweet0potato/gentoo-binhost/main/install.sh
+    less install.sh
+    bash install.sh --check
+    bash install.sh my-binhost
 
-2. Check your CPU flags with `app-portage/cpuid2cpuflags`. Drop any
-   that GitHub's machines may lack, such as `avx_vnni`.
+It installs missing tools (it asks first), logs you in to GitHub, clones
+this project into `~/my-binhost` and runs `./binhost.sh setup`, which asks
+for a CPU family, shows what will be uploaded, creates your signing key and
+repo, enables Pages and connects your machine. Then build and install:
 
-3. Clone and run setup as your normal user:
+    cd ~/my-binhost
+    ./binhost.sh
 
-       git clone https://github.com/sweet0potato/gentoo-binhost
-       cd gentoo-binhost
-       ./binhost.sh setup my-binhost
-
-   It logs you in to GitHub, asks for a CPU family, shows what will be
-   uploaded, creates your signing key and repo, enables Pages and
-   connects your machine.
-
-4. Build and install:
-
-       ./binhost.sh
+If `--check` warns about CPU flags, compare yours with
+`app-portage/cpuid2cpuflags` and drop any GitHub's machines may lack.
 
 ## Connect another machine
 
@@ -236,7 +238,7 @@ its settings if you no longer need it.
 | Build failed | one retry is automatic; if it fails too, `./binhost.sh log` |
 | Preview shows `[ebuild]` | versions or USE flags differ, or Pages is still updating; wait a few minutes |
 | Blank screen after password | dependencies are being calculated |
-| Push fails | check `gh auth status` |
+| Push fails | check `gh auth status`; the token needs the `workflow` scope |
 | Signature error | `git pull`, then `./binhost.sh connect` |
 | Two binhosts share a `location` | give each entry in `/etc/portage/binrepos.conf` its own, then `./binhost.sh sync` |
 | Set up before `connect` existed | run `./binhost.sh connect` once to add the `location` line |
