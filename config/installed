@@ -6,6 +6,7 @@ acct-group/crontab:0
 acct-group/cuse:0
 acct-group/dialout:0
 acct-group/disk:0
+acct-group/flatpak:0
 acct-group/floppy:0
 acct-group/input:0
 acct-group/jobserver:0
@@ -36,6 +37,7 @@ acct-group/usb:0
 acct-group/video:0
 acct-user/avahi:0
 acct-user/cron:0
+acct-user/flatpak:0
 acct-user/libreoffice:0
 acct-user/mail:0
 acct-user/man:0
@@ -433,6 +435,7 @@ dev-util/gtk-update-icon-cache:0
 dev-util/intltool:0
 dev-util/itstool:0
 dev-util/mesa_clc:0
+dev-util/ostree:0
 dev-util/pahole:0
 dev-util/pkgconf:0
 dev-util/re2c:0
@@ -662,6 +665,7 @@ net-misc/netifrc:0
 net-misc/networkmanager:0
 net-misc/openssh:0
 net-misc/rsync:0
+net-misc/socat:0
 net-misc/wget:0
 net-misc/yt-dlp:0
 net-print/cups:0
@@ -682,6 +686,7 @@ sys-apps/debianutils:0
 sys-apps/diffutils:0
 sys-apps/file:0
 sys-apps/findutils:0
+sys-apps/flatpak:0
 sys-apps/gawk:0
 sys-apps/gentoo-functions:0
 sys-apps/gptfdisk:0
@@ -717,6 +722,7 @@ sys-apps/texinfo:0
 sys-apps/usbutils:0
 sys-apps/util-linux:0
 sys-apps/which:0
+sys-apps/xdg-dbus-proxy:0
 sys-apps/xdg-desktop-portal:0
 sys-apps/xdg-desktop-portal-gnome:0
 sys-apps/xdg-desktop-portal-gtk:0

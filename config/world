@@ -42,6 +42,7 @@ net-misc/dhcpcd
 net-misc/networkmanager
 net-wireless/iw
 net-wireless/wpa_supplicant
+sys-apps/flatpak
 sys-apps/pciutils
 sys-apps/xdg-desktop-portal-gnome
 sys-block/io-scheduler-udev-rules
