@@ -19,6 +19,17 @@ the compiling instead. Standard runners are free for public repositories.
 
 > *All power corrupts, but we need electricity.*
 
+### Why GitHub Pages and not Releases
+
+- **Folders:** Portage's package layout can be uploaded as it is. Release
+  files sit in one flat list, so names and index paths would need rewriting.
+- **Consistency:** the index and packages are published together. Release
+  files change one at a time, so a download could catch a mismatch.
+- **Less to maintain:** no custom upload or cleanup of old release files.
+
+The trade-off is size: a Pages site is limited to 1 GB. Releases has no
+total limit, so it is the option to revisit if the binhost outgrows Pages.
+
 ## Contents
 
 - [Commands](#commands)
