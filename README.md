@@ -24,6 +24,7 @@ the compiling instead. Standard runners are free for public repositories.
 - [Troubleshooting](#troubleshooting)
 - [Security](#security)
 - [Limits](#limits)
+- [AI disclosure](#ai-disclosure)
 
 ## Commands
 
@@ -189,3 +190,13 @@ its settings if you no longer need it.
 - GitHub Pages sites are limited to about 1 GB.
 - Do not publish software you may not redistribute.
 - Follow GitHub's terms on Actions use, and avoid needless builds.
+
+## AI disclosure
+
+The scripts, workflow and documentation in this repository were written
+with the help of Claude, an AI model made by Anthropic, at my direction.
+
+AI-generated code can contain mistakes, and not every command or path
+here has been tested. Read the scripts before running them, especially
+the parts that use root, handle signing keys or publish your files.
+Use at your own risk.
