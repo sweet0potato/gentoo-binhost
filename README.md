@@ -59,8 +59,10 @@ It uses `doas`, or `sudo` if `doas` is not installed.
 
 1. For updates, syncs the package trees.
 2. Runs a preview to find what this machine would have to compile.
-3. Copies `/etc/portage` and `world` into `config/` and pushes.
-4. GitHub builds, signs and publishes those packages.
+3. Copies `/etc/portage`, `world` and the installed package list into
+   `config/` and pushes.
+4. GitHub builds, signs and publishes those packages. If the build fails,
+   it installs the packages your laptop has and tries once more.
 5. Runs `emerge`, which asks before installing.
 
 A nightly build also runs at 18:00 UTC (02:00 UTC+8), using the last
@@ -82,7 +84,7 @@ per package. Everything else comes from Gentoo's own sources.
 |---|---|
 | `binhost.sh` | everything you run |
 | `ci/configure.sh` | sets up the builder and signing key |
-| `ci/build.sh` | compiles, printing log tails every minute |
+| `ci/build.sh` | compiles, retries failures, prints log tails every minute |
 | `ci/publish.sh` | prunes and indexes packages |
 | `.github/workflows/build.yml` | build, deploy and report |
 | `config/portage/` | copy of `/etc/portage` |
@@ -111,8 +113,9 @@ To change the schedule, edit the `cron` line in the workflow. It uses UTC.
 
 For amd64 Gentoo (not musl). You need a GitHub account.
 
-**Your repo will be public**, including your package list and
-`/etc/portage`. Remove secrets first.
+**Your repo will be public**, including `/etc/portage`, your world file
+and the list of installed packages (kernels and firmware left out).
+Remove secrets first.
 
 1. Install the tools:
 
@@ -203,7 +206,8 @@ its settings if you no longer need it.
 
 ## Limits
 
-- The build step stops after 5 hours; run it again to continue.
+- The build step stops after 5 hours, retry included; run it again to
+  continue.
 - GitHub Pages sites are limited to about 1 GB.
 - Do not publish software you may not redistribute.
 - Follow GitHub's terms on Actions use, and avoid needless builds.
