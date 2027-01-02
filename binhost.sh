@@ -3,6 +3,7 @@
 #   ./binhost.sh -v cat/name     build and install a package
 #   ./binhost.sh status          follow the latest build
 #   ./binhost.sh sync            push config only
+#   ./binhost.sh connect         (re)write this machine's binhost config
 #   ./binhost.sh setup [name]    make your own binhost from a clone
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
@@ -95,7 +96,8 @@ connect() {
     fpr=$(gpg --with-colons --show-keys binhost.asc | awk -F: '/^fpr/ && !n++ {print $10}')
     $SUDO mkdir -p /etc/portage/binrepos.conf
     printf '%s\n' '[mybinhost]' 'priority = 10000' \
-        "sync-uri = https://${owner,,}.github.io/${R#*/}/" 'verify-signature = true' |
+        "sync-uri = https://${owner,,}.github.io/${R#*/}/" \
+        'location = /var/cache/binhost/mybinhost' 'verify-signature = true' |
         $SUDO tee /etc/portage/binrepos.conf/mybinhost.conf >/dev/null
     $SUDO getuto
     local G=($SUDO gpg --homedir /etc/portage/gnupg --batch --yes)
@@ -174,6 +176,7 @@ case ${1:-} in
             "  log | list | sync        failed logs, packages, push config" \
             "  delete cat/name | all    remove published packages" \
             "  mode [auto|pages|releases]  where package files go" \
+            "  connect                  (re)write this machine's binhost config" \
             "  setup [name]             make your own binhost"
         exit ;;
     delete)
@@ -198,9 +201,10 @@ case ${1:-} in
         echo "Mode: $2. Run ./binhost.sh now to apply it."
         exit ;;
     sync) sync_config; exit ;;
+    connect) connect; exit ;;
 esac
 
-[[ $# -gt 0 ]] || set -- -vuDN --with-bdeps=y @world
+[[ $# -gt 0 ]] || set -- -vuDN --with-bdeps=y --rebuilt-binaries=y @world
 for a in "$@"; do
     if [[ $a == --update || $a =~ ^-[a-zA-Z]*u ]]; then $SUDO emaint sync -a; break; fi
 done

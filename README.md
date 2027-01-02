@@ -53,7 +53,7 @@ Run these inside the repo folder.
 
 | Command | What it does |
 |---|---|
-| `./binhost.sh` | full update (`-vuDN --with-bdeps=y @world`) |
+| `./binhost.sh` | full update of `@world` |
 | `./binhost.sh -v cat/name` | build and install one package |
 | `./binhost.sh <emerge args>` | same, with your own options |
 | `./binhost.sh status` | follow the latest build |
@@ -64,6 +64,7 @@ Run these inside the repo folder.
 | `./binhost.sh delete cat/name` | remove a published package (or `all`) |
 | `./binhost.sh mode [name]` | show or set `pages`, `releases` or `auto` |
 | `./binhost.sh sync` | push Portage config only |
+| `./binhost.sh connect` | (re)write this machine's binhost config |
 | `./binhost.sh setup [name]` | make your own binhost from a clone |
 | `./binhost.sh help` | short help |
 
@@ -112,8 +113,13 @@ when the mode does. Run `./binhost.sh now` after changing it.
 In `releases` mode the current and previous releases are kept, or only the
 current one after a delete. Back on Pages, releases older than 2 days go.
 
-Packages whose ebuild has left the package tree are removed at each build
-with `eclean-pkg`.
+At each build, `eclean-pkg --changed-deps` removes packages whose ebuild has
+left the tree or has changed dependencies.
+
+Full updates use `--rebuilt-binaries=y`, so a package rebuilt at the same
+version is installed again. This also applies to Gentoo's own binhost.
+
+Every entry in `/etc/portage/binrepos.conf` needs its own `location`.
 
 ## Files
 
@@ -186,6 +192,7 @@ Clone your repo, then create `/etc/portage/binrepos.conf/mybinhost.conf`:
     [mybinhost]
     priority = 10000
     sync-uri = https://USER.github.io/REPO/
+    location = /var/cache/binhost/mybinhost
     verify-signature = true
 
 Find the key fingerprint with `gpg --show-keys binhost.asc`, then:

@@ -15,7 +15,7 @@ done
 if [[ -n $ready ]]; then
     if command -v eclean-pkg >/dev/null ||
         emerge -1 --getbinpkg --buildpkg=n app-portage/gentoolkit; then
-        eclean-pkg || echo "::warning::eclean-pkg failed; old packages kept"
+        eclean-pkg --changed-deps || echo "::warning::eclean-pkg failed; old packages kept"
     else
         echo "::warning::Could not install gentoolkit; old packages kept"
     fi
