@@ -26,8 +26,6 @@ run() {
 extra=$(grep -v '^#' ci/extra-bdeps 2>/dev/null | xargs || true)
 if [[ -n $extra ]]; then run --oneshot --noreplace --getbinpkg $extra || true; fi
 
-if run "${target[@]}"; then exit 0; fi
-
 # Install atoms; if the set is refused, split it so one bad atom cannot block the rest.
 fill() {
     (($#)) || return 0
@@ -38,7 +36,7 @@ fill() {
     fill "${@:half+1}"
 }
 
-echo "::warning::Build failed; installing the laptop's build tools and retrying"
+echo "::notice::Installing the laptop's build tools"
 have=()
 tools=()
 while read -r atom; do
@@ -49,6 +47,6 @@ done < config/installed
 fill "${tools[@]}"
 if run "${target[@]}"; then exit 0; fi
 
-echo "::warning::Still failing; installing all of the laptop's packages"
+echo "::warning::Build failed; installing all of the laptop's packages and retrying"
 run --oneshot --noreplace --getbinpkg --backtrack=100 "${have[@]}" || true
 run "${target[@]}"
