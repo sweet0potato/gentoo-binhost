@@ -90,7 +90,7 @@ that way too, but have nothing to compile.
 ## What gets published
 
 Only packages compiled and signed by the builder. Virtuals, `*-bin`
-packages and `linux-firmware` are left out. At most two builds are kept
+packages, kernel sources and `linux-firmware` are left out. At most two builds are kept
 per package. Everything else comes from Gentoo's own sources.
 
 To remove packages, run `./binhost.sh delete cat/name`, or `delete all`.
@@ -111,6 +111,9 @@ when the mode does. Run `./binhost.sh now` after changing it.
 
 In `releases` mode the current and previous releases are kept, or only the
 current one after a delete. Back on Pages, releases older than 2 days go.
+
+Packages whose ebuild has left the package tree are removed at each build
+with `eclean-pkg`.
 
 ## Files
 
@@ -230,6 +233,8 @@ its settings if you no longer need it.
 | Blank screen after password | dependencies are being calculated |
 | Push fails | check `gh auth status` |
 | Signature error | trust the key again, as above |
+| Compiles although a package is listed | compare USE flags: `emerge -pv --getbinpkg --usepkgonly --binpkg-respect-use=n cat/name` |
+| Linker errors after installing | update GCC to the latest stable version |
 | Nightly builds stopped | GitHub disables schedules after 60 days without activity; re-enable in the Actions tab |
 
 ## Security
