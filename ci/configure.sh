@@ -20,11 +20,11 @@ FPR=$(gpg --with-colons --show-keys binhost.asc | awk -F: '/^fpr/ && !n++ {print
 # keep the laptop's own flags (-O, LTO, ...); replace only -march and -mtune
 flags() {
     local f
-    f=$(portageq envvar "$1" | sed -E 's/(^|[[:space:]])-m(arch|tune)=[^[:space:]]+//g')
+    f=$({ portageq envvar "$1" || true; } | sed -E 's/(^|[[:space:]])-m(arch|tune)=[^[:space:]]+//g')
     echo "${f:--O2 -pipe} -march=$MARCH -mtune=$MTUNE"
 }
 C=$(flags CFLAGS); CXX_=$(flags CXXFLAGS); FC_=$(flags FCFLAGS); F_=$(flags FFLAGS)
-RUST="$(portageq envvar RUSTFLAGS) -C target-cpu=$MARCH"
+RUST="$(portageq envvar RUSTFLAGS || true) -C target-cpu=$MARCH"
 
 cat >> /etc/portage/make.conf <<EOF
 
