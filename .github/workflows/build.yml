@@ -4,7 +4,6 @@ on:
     inputs:
       pkg:
         required: false
-  schedule: [{cron: "0 2 * * 0"}]
 
 jobs:
   build:
@@ -24,6 +23,7 @@ jobs:
           KEY: ${{ secrets.BINHOST_KEY }}
         run: |
           emerge-webrsync
+          emaint sync -r gentoo
           mkdir -p /run/lock
           cp -a portage/. /etc/portage/
           cp world /var/lib/portage/world
