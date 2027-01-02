@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -n ${DELETE:-} ]]; then exec bash ci/delete.sh; fi
 ( while sleep 60; do
     for l in /var/tmp/portage/*/*/temp/build.log; do
         if [[ -f $l ]]; then echo "--- $l"; tail -n 5 "$l"; fi

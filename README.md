@@ -60,6 +60,7 @@ Run these inside the repo folder.
 | `./binhost.sh cancel` | stop running and queued builds |
 | `./binhost.sh log` | logs from the last failed build |
 | `./binhost.sh list` | published packages |
+| `./binhost.sh delete cat/name` | remove a published package (or `all`) |
 | `./binhost.sh sync` | push Portage config only |
 | `./binhost.sh setup [name]` | make your own binhost from a clone |
 | `./binhost.sh help` | short help |
@@ -90,6 +91,11 @@ Only packages compiled and signed by the builder. Virtuals, `*-bin`
 packages and `linux-firmware` are left out. At most two builds are kept
 per package. Everything else comes from Gentoo's own sources.
 
+To remove packages, run `./binhost.sh delete cat/name`, or `delete all`.
+Anything still in your config is built again by the next full or nightly
+build, so remove it from your system and run `./binhost.sh sync` first if
+it should stay gone.
+
 ## Files
 
 | Path | Purpose |
@@ -98,6 +104,7 @@ per package. Everything else comes from Gentoo's own sources.
 | `ci/configure.sh` | sets up the builder and signing key |
 | `ci/build.sh` | compiles, retries failures, prints log tails every minute |
 | `ci/publish.sh` | prunes and indexes packages |
+| `ci/delete.sh` | removes published packages on request |
 | `.github/workflows/build.yml` | build, deploy and report |
 | `config/portage/` | copy of `/etc/portage` |
 | `config/world` | copy of the world file |

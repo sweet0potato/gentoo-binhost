@@ -71,7 +71,7 @@ watch_run() {
 build() {
     local tag id="" i
     tag="$(date +%s)-$$"
-    gh workflow run build.yml -R "$R" -f pkg="$1" -f tag="$tag"
+    gh workflow run build.yml -R "$R" -f pkg="$1" -f tag="$tag" -f delete="${2:-}"
     for i in {1..30}; do
         sleep 5
         id=$(gh run list -R "$R" -w build.yml -L 20 --json databaseId,displayTitle \
@@ -172,7 +172,18 @@ case ${1:-} in
         printf '%s\n' "./binhost.sh [emerge args]   build, then install" \
             "  status | now | cancel    follow, start or stop builds" \
             "  log | list | sync        failed logs, packages, push config" \
+            "  delete cat/name | all    remove published packages" \
             "  setup [name]             make your own binhost"
+        exit ;;
+    delete)
+        shift
+        [[ $# -gt 0 ]] || die "usage: ./binhost.sh delete cat/name... | all"
+        for a in "$@"; do
+            [[ $a == all || $a =~ ^[a-z0-9-]+/[A-Za-z0-9+_-]+$ ]] || die "not cat/name or all: $a"
+        done
+        read -rp "Delete from the binhost: $* ? [y/N] " ok
+        [[ $ok == [yY] ]] || die "nothing was deleted"
+        build "" "$*"
         exit ;;
     sync) sync_config; exit ;;
 esac

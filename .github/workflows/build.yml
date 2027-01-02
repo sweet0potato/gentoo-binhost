@@ -6,6 +6,7 @@ on:
     inputs:
       pkg: {required: false}
       tag: {required: false}
+      delete: {required: false}
 concurrency:
   group: binhost
   cancel-in-progress: false
@@ -33,6 +34,7 @@ jobs:
         run: bash ci/build.sh
         env:
           PKG: ${{ inputs.pkg }}
+          DELETE: ${{ inputs.delete }}
       - uses: actions/upload-artifact@v7
         if: steps.emerge.outcome == 'failure'
         with:

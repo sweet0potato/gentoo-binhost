@@ -13,4 +13,5 @@ done
 find $P -mindepth 1 -type d -empty -delete
 rm -f $P/Packages*
 emaint binhost --fix
+[[ -f $P/Packages ]] || printf 'PACKAGES: 0\nVERSION: 0\n\n' > $P/Packages
 echo "::notice::Published size: $(du -sh $P | cut -f1)"
